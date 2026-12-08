@@ -38,6 +38,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 MANIFEST_NAME = "manifest.jsonl"
+# Seconds to wait to connect to Galaxy, and for its answer, when asking for targets
+# and completing multipart uploads: a stalled request must fail and be retried rather
+# than hold the postprocessing slot forever.
+GALAXY_REQUEST_TIMEOUT = (30, 300)
 
 # A staged file: its path, size and the manifest record describing it to Galaxy.
 StagedFile = Tuple[str, int, Dict[str, Any]]
@@ -120,7 +124,7 @@ def _staged_file(staging_directory: str, relative_path: str) -> str:
 
 
 def _request_targets(targets_url: str, files: List[Dict[str, Any]]) -> Any:
-    with requests.post(targets_url, json={"files": files}) as response:
+    with requests.post(targets_url, json={"files": files}, timeout=GALAXY_REQUEST_TIMEOUT) as response:
         response.raise_for_status()
         return response.json().get("targets")
 
@@ -159,5 +163,5 @@ def _upload(
 
 
 def _complete(complete_url: str, parts: List[Dict[str, Any]]) -> None:
-    with requests.post(complete_url, json={"parts": parts}) as response:
+    with requests.post(complete_url, json={"parts": parts}, timeout=GALAXY_REQUEST_TIMEOUT) as response:
         response.raise_for_status()
